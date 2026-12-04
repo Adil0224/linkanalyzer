@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Check, ChevronRight, Clock3, ExternalLink, Fingerprint, Globe2, Link2, LockKeyhole, Moon, ScanSearch, ShieldAlert, ShieldCheck, Sun, Trash2 } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Check, ChevronRight, Clock3, Copy, ExternalLink, Fingerprint, Globe2, Link2, LockKeyhole, Moon, ScanSearch, ShieldAlert, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import { analyzeUrl } from './analyzeUrl.js'
 
 const examples = ['https://developer.mozilla.org/ru/', 'http://secure-login.example.com.verify-account.top', 'https://аррӏе.com', 'https://bit.ly/4abcXYZ']
@@ -9,7 +9,7 @@ function Header({ theme, onThemeToggle }) { return <header className="topbar"><a
 
 function UrlBar({ value, onChange, onClear }) { return <div className="url-bar"><Link2 className="url-icon" size={19} /><input aria-label="Вставьте ссылку для анализа" placeholder="Вставьте ссылку, например https://example.com" value={value} onChange={event => onChange(event.target.value)} onKeyDown={event => event.key === 'Escape' && onClear()} spellCheck="false" autoComplete="off" />{value && <button className="clear-input" type="button" onClick={onClear} aria-label="Очистить поле">×</button>}<span className="input-hint">ENTER</span></div> }
 
-function VerdictCard({ result }) { if (!result?.valid) return null; const config = verdictCopy[result.verdict]; const Icon = config.Icon; return <section className={`verdict ${result.verdict}`} aria-live="polite"><span className="verdict-icon"><Icon size={21} /></span><div className="verdict-copy"><strong>{config.title}</strong><span>{config.text}</span></div><div className="risk-score"><b>{result.risks}</b><span>сигналов</span></div></section> }
+function VerdictCard({ result, copyStatus, onCopy }) { if (!result?.valid) return null; const config = verdictCopy[result.verdict]; const Icon = config.Icon; return <section className={`verdict ${result.verdict}`} aria-live="polite"><span className="verdict-icon"><Icon size={21} /></span><div className="verdict-copy"><strong>{config.title}</strong><span>{config.text}</span></div><div className="risk-score"><b>{result.risks}</b><span>сигналов</span></div><button className="copy-report" type="button" onClick={onCopy} aria-label={copyStatus === 'copied' ? 'Сводка скопирована' : copyStatus === 'error' ? 'Не удалось скопировать сводку' : 'Скопировать безопасную сводку'} title="Копировать безопасную сводку">{copyStatus === 'copied' ? <Check size={15} /> : <Copy size={15} />}<span>{copyStatus === 'copied' ? 'Скопировано' : copyStatus === 'error' ? 'Ошибка' : 'Копировать'}</span></button></section> }
 
 function StructureCard({ result }) { if (!result?.valid) return null; const fields = [{ name: 'Протокол', value: result.url.protocol.replace(':',''), icon: <LockKeyhole size={16} />, safe: result.url.protocol === 'https:' }, { name: 'Домен', value: result.hostname, icon: <Globe2 size={16} /> }, { name: 'ASCII-форма', value: result.asciiHost, icon: <Fingerprint size={16} /> }, { name: 'Путь', value: result.url.pathname || '/', icon: <ArrowDownRight size={16} /> }, { name: 'Параметры', value: result.url.search || 'нет', icon: <span className="query-icon">?</span> }, { name: 'Фрагмент', value: result.url.hash || 'нет', icon: <span className="query-icon">#</span> }]; return <section className="panel structure-panel"><div className="panel-heading"><div><span className="eyebrow">РАЗБОР АДРЕСА</span><h2>Из чего состоит ссылка</h2></div><span className="heading-icon"><Link2 size={17} /></span></div><div className="structure-grid">{fields.map(field => <div className="field" key={field.name}><span className="field-label">{field.icon}{field.name}</span><code className={field.safe ? 'field-safe' : ''} title={field.value}>{field.value}</code></div>)}</div></section> }
 
@@ -21,6 +21,7 @@ export default function App() {
   const [value,setValue] = useState('')
   const [history,setHistory] = useState([])
   const [active,setActive] = useState(false)
+  const [copyStatus, setCopyStatus] = useState('idle')
   const [theme, setTheme] = useState(() => {
     try {
       const savedTheme = localStorage.getItem('linklens-theme')
@@ -33,8 +34,30 @@ export default function App() {
     catch { /* The theme still works for this visit if storage is unavailable. */ }
   }, [theme])
   const result = useMemo(() => active ? analyzeUrl(value) : null,[value,active])
-  const analyze = next => { setValue(next); setActive(true); if (next.trim()) { const parsed = analyzeUrl(next); if (parsed.valid) setHistory(items => [{value:next,host:parsed.hostname},...items.filter(item => item.value !== next)].slice(0,6)) } }
-  return <div id="top" className="app-shell" data-theme={theme}><Header theme={theme} onThemeToggle={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} /><main><section className="hero"><div className="hero-badge"><span className="badge-spark">✳</span>ПОНЯТЬ ССЫЛКУ — ЗНАЧИТ ЗАМЕТИТЬ ПОДМЕНУ</div><h1>Не просто ссылка.<br /><span>Разложим всё по полочкам.</span></h1><p className="hero-copy">Проверьте адрес до перехода: разберём его структуру и<br className="desktop-break" /> объясним каждый подозрительный сигнал простым языком.</p><div className="analyzer"><form onSubmit={event => {event.preventDefault(); analyze(value)}}><UrlBar value={value} onChange={next => {setValue(next);setActive(Boolean(next))}} onClear={() => {setValue('');setActive(false)}} /><button className="analyze-button" type="submit"><ScanSearch size={17} />Проверить ссылку<ArrowUpRight size={15} /></button></form><div className="examples"><span>ПОПРОБУЙТЕ:</span>{examples.map((example,index)=><button type="button" className="example-chip" key={example} onClick={()=>analyze(example)}><span className={`example-dot dot-${index}`} />{['Чистая','Подмена','Кириллица','Короткая'][index]}</button>)}</div>{result?.error&&<p className="input-error" role="alert">{result.error}</p>}</div></section>
-  {result?.valid ? <section className="results"><div className="results-main"><VerdictCard result={result}/><StructureCard result={result}/><RuleList result={result}/></div><HistoryPanel items={history} selected={value} onSelect={next=>analyze(next)} onClear={()=>setHistory([])}/></section> : <section className="welcome"><div className="welcome-card"><span className="welcome-illustration"><ScanSearch size={28}/></span><div><span className="eyebrow">ВАШ ПРИВАТНЫЙ ИНСПЕКТОР</span><h2>Сначала — адрес. Потом — решение.</h2><p>Вставьте ссылку сверху, и мы покажем протокол, домен, путь и все найденные сигналы риска.</p></div><div className="welcome-arrow"><ArrowUpRight size={20}/></div></div><div className="welcome-points"><span><Check size={14}/>10 локальных проверок</span><span><Check size={14}/>Без сетевых запросов</span><span><Check size={14}/>Объяснение каждого правила</span></div></section>}
+  const analyze = next => { setValue(next); setActive(true); setCopyStatus('idle'); if (next.trim()) { const parsed = analyzeUrl(next); if (parsed.valid) setHistory(items => [{value:next,host:parsed.hostname},...items.filter(item => item.value !== next)].slice(0,6)) } }
+  const copyReport = async () => {
+    if (!result?.valid) return
+    const config = verdictCopy[result.verdict]
+    const flaggedRules = result.rules.filter(rule => rule.flag).map(rule => `• ${rule.title}`)
+    const parameterNames = [...new Set(result.url.searchParams.keys())]
+    const report = [
+      'LinkLens — сводка проверки',
+      `Домен: ${result.hostname}`,
+      `Протокол: ${result.url.protocol.replace(':', '')}`,
+      `Итог: ${config.title}`,
+      `Найдено сигналов: ${result.risks}`,
+      `Сигналы:\n${flaggedRules.length ? flaggedRules.join('\n') : '• Не обнаружены'}`,
+      `Параметры URL: ${parameterNames.length ? `${parameterNames.join(', ')} (значения скрыты)` : 'нет'}`,
+      'Проверка эвристическая и не гарантирует безопасность сайта.',
+    ].join('\n')
+    try {
+      await navigator.clipboard.writeText(report)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+  }
+  return <div id="top" className="app-shell" data-theme={theme}><Header theme={theme} onThemeToggle={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} /><main><section className="hero"><div className="hero-badge"><span className="badge-spark">✳</span>ПОНЯТЬ ССЫЛКУ — ЗНАЧИТ ЗАМЕТИТЬ ПОДМЕНУ</div><h1>Не просто ссылка.<br /><span>Разложим всё по полочкам.</span></h1><p className="hero-copy">Проверьте адрес до перехода: разберём его структуру и<br className="desktop-break" /> объясним каждый подозрительный сигнал простым языком.</p><div className="analyzer"><form onSubmit={event => {event.preventDefault(); analyze(value)}}><UrlBar value={value} onChange={next => {setValue(next);setActive(Boolean(next));setCopyStatus('idle')}} onClear={() => {setValue('');setActive(false);setCopyStatus('idle')}} /><button className="analyze-button" type="submit"><ScanSearch size={17} />Проверить ссылку<ArrowUpRight size={15} /></button></form><div className="examples"><span>ПОПРОБУЙТЕ:</span>{examples.map((example,index)=><button type="button" className="example-chip" key={example} onClick={()=>analyze(example)}><span className={`example-dot dot-${index}`} />{['Чистая','Подмена','Кириллица','Короткая'][index]}</button>)}</div>{result?.error&&<p className="input-error" role="alert">{result.error}</p>}</div></section>
+  {result?.valid ? <section className="results"><div className="results-main"><VerdictCard result={result} copyStatus={copyStatus} onCopy={copyReport}/><StructureCard result={result}/><RuleList result={result}/></div><HistoryPanel items={history} selected={value} onSelect={next=>analyze(next)} onClear={()=>setHistory([])}/></section> : <section className="welcome"><div className="welcome-card"><span className="welcome-illustration"><ScanSearch size={28}/></span><div><span className="eyebrow">ВАШ ПРИВАТНЫЙ ИНСПЕКТОР</span><h2>Сначала — адрес. Потом — решение.</h2><p>Вставьте ссылку сверху, и мы покажем протокол, домен, путь и все найденные сигналы риска.</p></div><div className="welcome-arrow"><ArrowUpRight size={20}/></div></div><div className="welcome-points"><span><Check size={14}/>11 локальных проверок</span><span><Check size={14}/>Без сетевых запросов</span><span><Check size={14}/>Объяснение каждого правила</span></div></section>}
   </main><footer><span>© 2026 <b>LinkLens</b> <span className="footer-sep">·</span> Учебный проект по цифровой безопасности</span><span className="footer-right"><span className="live-dot"/>Анализ происходит на вашем устройстве</span></footer></div>
 }
