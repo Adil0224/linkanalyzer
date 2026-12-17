@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "publicSuffixes": [
+    "com", "org", "net", "edu", "gov", "io", "dev", "app", "test", "example",
+    "kz", "com.kz", "org.kz", "net.kz", "gov.kz", "edu.kz",
+    "uk", "co.uk", "org.uk", "ac.uk",
+    "au", "com.au", "net.au", "org.au",
+    "jp", "co.jp", "nz", "co.nz"
+  ],
+  "protectedDomains": [
+    "account.example",
+    "secure.example",
+    "portal.example",
+    "mail.example",
+    "shop.example"
+  ],
+  "rules": [
+    { "id": "https", "title": "HTTPS", "description": "Показывает, использует ли ссылка шифрованное соединение." },
+    { "id": "at-sign", "title": "Символ @", "description": "Поясняет, что часть перед @ может быть именем пользователя, а hostname находится после него." },
+    { "id": "subdomains", "title": "Поддомены и основной домен", "description": "Сверяет конечные части hostname с локальной учебной таблицей доменных зон." },
+    { "id": "mixed-script", "title": "Смешение алфавитов", "description": "Ищет латиницу и кириллицу в одной метке домена." },
+    { "id": "punycode", "title": "Punycode", "description": "Показывает ASCII-форму интернационального домена." },
+    { "id": "lookalike", "title": "Похожий учебный домен", "description": "Сравнивает домен с вымышленным списком с помощью расстояния Левенштейна." },
+    { "id": "redirect", "title": "Параметры перенаправления", "description": "Разбирает вложенные адреса в url, next, redirect и похожих параметрах без перехода по ним." },
+    { "id": "shortener", "title": "Короткая ссылка", "description": "Отмечает известные короткие домены, конечный адрес которых не виден." },
+    { "id": "port-ip-file", "title": "Порт, IP и файл", "description": "Показывает нестандартный порт, IP вместо домена или путь к исполняемому файлу." },
+    { "id": "secret-parameters", "title": "Параметры с секретами", "description": "Проверяет только имена параметров и никогда не выводит их значения." }
+  ],
+  "batchExamples": [
+    { "id": "sample-safe", "url": "https://docs.example/guide" },
+    { "id": "sample-mixed", "url": "https://pаssport.example/login" },
+    { "id": "sample-subdomain", "url": "https://secure.portal.attacker.co.uk/" },
+    { "id": "sample-redirect", "url": "https://portal.example/go?next=https%3A%2F%2Faccount.example%2Flogin" },
+    { "id": "sample-lookalike", "url": "https://acc0unt.example/sign-in" }
+  ]
+}
